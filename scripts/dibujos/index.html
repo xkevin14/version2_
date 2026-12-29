@@ -1,0 +1,6 @@
+<!doctype html>
+<meta charset="utf-8" />
+<style>body { margin: 0; background: #06110e; } #root { width: 1400px; height: 1400px; }</style>
+<div id="root"></div>
+<script>window.opening = { film: null, waits: false, loaded: Promise.resolve(true), skipped: new Promise(() => {}), lighter: async () => true, progress() {}, reveal() {} }</script>
+<script type="module" src="./page.tsx"></script>

@@ -1,0 +1,22 @@
+# Dependencias y compilación
+node_modules/
+dist/
+*.tsbuildinfo
+*.log
+
+# Claves y configuración local: ningún archivo oculto se sube, salvo estos
+.*
+!.gitignore
+!.env.example
+
+# Notas personales: de la raíz solo se publica el README
+/*.md
+!/README.md
+
+# Material de trabajo
+/tools/
+/docs/*
+!/docs/*.jpg
+/docs/*-original.jpg
+/blender/drafts/
+*.blend1

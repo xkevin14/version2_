@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Carlos Alfredo Arismendi | Abogado</title>
+    <meta name="description" content="Carlos Alfredo Arismendi, abogado litigante y consultor jurídico: derecho inmobiliario, contractual, laboral y de familia y sucesiones." />
+    <meta name="theme-color" content="#06110e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preload" as="image" href="/person/inicio.webp" media="(orientation: landscape)" fetchpriority="high" />
+    <link rel="preload" as="image" href="/person/inicio-movil.webp" media="(orientation: portrait)" fetchpriority="high" />
+    <style>
+      /* Él camina desde aquí, con todo ya cargado, y la escena 3D retoma el mismo video en marcha.
+         Las medidas repiten el encuadre de src/scene/Portrait.tsx. Unidad: el alto de la pantalla. */
+      html { background: #06110e; }
+      body { margin: 0; }
+      #entrada { position: absolute; inset: 0 0 auto; height: 100lvh; overflow: hidden; }
+      #entrada img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 67% 50%; }
+      #entrada div { position: absolute; overflow: hidden; left: calc(67% - 114.065lvh); top: 2.736lvh; width: 171.785lvh; height: 96.629lvh; clip-path: inset(0 3px 0 0); }
+      /* A la derecha de la imagen, el video lleva la silueta que usa la escena: aquí queda fuera del recorte. */
+      #entrada video, #entrada div img { display: block; width: 128.125%; height: 100%; max-width: none; object-fit: fill; }
+      /* La foto final, si el video no puede seguir. */
+      #entrada div img { position: absolute; inset: 0 auto auto 0; animation: aparece 0.6s both; }
+      @keyframes aparece { from { opacity: 0; } }
+      /* La espera: el primer cuadro en penumbra y una línea que avanza con lo que se ha descargado de verdad. */
+      .esperando { overflow: hidden; scrollbar-gutter: stable; }
+      /* Casi invisible, pero ya pintada: así los botones y sus brillos no se preparan mientras él camina. */
+      .esperando #root { opacity: 0.01; }
+      /* No es opaca del todo a propósito: el navegador no dibuja un video tapado por completo, y el ensayo no podría medirlo. */
+      #espera { opacity: 0.99; position: fixed; inset: 0; z-index: 60; overflow: hidden; background: #06110e; color: #f1f2ea; font: 420 1rem/1.5 'Hanken Grotesk Variable', 'Segoe UI', system-ui, sans-serif; }
+      #espera.lista { opacity: 0; pointer-events: none; transition: opacity 0.7s; }
+      #espera.lista .aviso { opacity: 0; transition: opacity 0.12s; }
+      #espera img { position: absolute; inset: 0 0 auto; display: block; width: 100%; height: 100lvh; object-fit: cover; object-position: 67% 50%; opacity: 0.34; }
+      #espera .aviso { position: absolute; left: clamp(1.25rem, 4vw, 4.5rem); bottom: max(9vh, 3.5rem); width: min(24rem, 100vw - 2.5rem); }
+      #espera p { display: flex; justify-content: space-between; gap: 1rem; margin: 0 0 0.7rem; }
+      #espera b { font-weight: 420; font-variant-numeric: tabular-nums; color: #e5b567; }
+      #espera i { display: block; height: 2px; background: #e5b567; transform: scaleX(0); transform-origin: 0 50%; transition: transform 0.35s ease-out; }
+      #entrada.lista { opacity: 0; visibility: hidden; transition: opacity 0.2s 0.4s, visibility 0s 0.6s; }
+      @media (orientation: portrait) {
+        #entrada img, #espera img { object-position: 50% 50%; }
+        #entrada div { left: calc(50% - 79.58lvh); top: 2.781lvh; width: 119.85lvh; height: 67.416lvh; }
+        #entrada div::after { content: ''; position: absolute; inset: 84% 0 0; background: linear-gradient(transparent, rgb(0 0 0 / 0.09) 37%, rgb(0 0 0 / 0.27) 69%, rgb(0 0 0 / 0.54)); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="entrada" aria-hidden="true"><picture><source media="(orientation: portrait)" srcset="/person/inicio-movil.webp" /><img src="/person/inicio.webp" alt="" /></picture></div>
+    <div id="espera" role="progressbar" aria-label="Cargando" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <picture><source media="(orientation: portrait)" srcset="/person/inicio-movil.webp" /><img src="/person/inicio.webp" alt="" /></picture>
+      <div class="aviso"><p><span>Cargando</span><b>0 %</b></p><i></i></div>
+    </div>
+    <script>
+      ;(() => {
+        const page = document.documentElement
+        const [entrada, espera] = ['entrada', 'espera'].map((id) => document.getElementById(id))
+        // Un enlace directo a otra sección no pasa por la portada.
+        const elsewhere = location.hash && location.hash !== '#inicio'
+        // Windows avisa de lo mismo cuando se apagan los «Efectos de animación», que casi siempre es para que el equipo vaya más rápido:
+        // ahí se conservan el video y las animaciones, sin grandes desplazamientos. En los demás es una petición expresa y no se mueve nada.
+        const asked = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const windows = /Windows/.test(navigator.userAgent)
+        if (asked) page.classList.add(windows ? 'suave' : 'quieto')
+        const film = asked && !windows ? null : document.createElement('video')
+        const waits = !!film && !elsewhere
+
+        /** Copias del video, de la más nítida a la más ligera. El peso, en bytes, sirve si el servidor no lo dice. */
+        const copies = {
+          av1: { file: 'abogado-av1', type: 'video/mp4; codecs="av01.0.12M.08"', width: 2460, height: 1080, size: 3006067 },
+          full: { file: 'abogado', type: 'video/mp4; codecs="avc1.640032"', width: 2460, height: 1080, size: 4446052 },
+          light: { file: 'abogado-movil', type: 'video/mp4; codecs="avc1.640020"', width: 1640, height: 720, size: 1602505 },
+        }
+
+        // Lo que falta, de 0 a 1: el video pesa más que el resto de la página.
+        const done = { film: 0, page: 0 }
+        let shown = 0
+        const progress = (part, share) => {
+          done[part] = share
+          shown = Math.max(shown, Math.round((done.film * 0.65 + done.page * 0.35) * 100))
+          espera.setAttribute('aria-valuenow', shown)
+          espera.querySelector('b').textContent = shown + ' %'
+          espera.querySelector('i').style.transform = 'scaleX(' + shown / 100 + ')'
+        }
+
+        /** ¿Este equipo reproduce esa copia con fluidez? El navegador lo sabe por su descompresor y por su propia experiencia. */
+        const plays = async ({ type, width, height, size }) => {
+          const guess = film.canPlayType(type) !== ''
+          if (!guess || !navigator.mediaCapabilities) return guess
+          const asked = navigator.mediaCapabilities
+            .decodingInfo({ type: 'file', video: { contentType: type, width, height, bitrate: Math.round((size * 8) / 14), framerate: 24 } })
+            .then((r) => r.supported && r.smooth, () => guess)
+          return Promise.race([asked, new Promise((r) => setTimeout(r, 400, guess))])
+        }
+        const choose = async () => {
+          const phone = matchMedia('(pointer: coarse)').matches && Math.min(innerWidth, innerHeight) < 760
+          const { hardwareConcurrency: cores, deviceMemory: memory, connection: net } = navigator
+          // La copia de 720p es para equipos modestos y conexiones lentas o con ahorro de datos.
+          if (cores < 4 || (!phone && cores === 4) || memory <= 4 || net?.saveData || (net?.effectiveType && net.effectiveType !== '4g')) return copies.light
+          // En una pantalla de portátil antiguo, de 768 o 900 líneas, la de 1080 no se distingue y cuesta el doble.
+          if (!phone && screen.height * devicePixelRatio <= 900) return copies.light
+          // En computadoras va primero AV1, que pesa menos y casi siempre descomprime el procesador, sin cargar la gráfica.
+          for (const copy of phone ? [copies.full] : [copies.av1, copies.full]) if (await plays(copy)) return copy
+          return copies.light
+        }
+
+        /** Baja una copia entera. Si la conexión se corta, sigue donde iba; si va muy lenta, devuelve null para pasar a la ligera. */
+        const bring = async (copy) => {
+          let parts = [], got = 0, size = copy.size
+          // La velocidad se mide pasado el arranque, cuando el video ya no comparte la conexión con el programa.
+          const start = performance.now()
+          let mark = null
+          for (let failures = 0; ; ) {
+            const stop = new AbortController()
+            let alarm = setTimeout(() => stop.abort(), 10000)
+            try {
+              const answer = await fetch('/person/' + copy.file + '.mp4', { signal: stop.signal, headers: got ? { Range: 'bytes=' + got + '-' } : {} })
+              if (!answer.ok) throw new Error(answer.status)
+              if (answer.status !== 206) [parts, got] = [[], 0]
+              const reader = answer.body.getReader()
+              for (;;) {
+                const { done: end, value } = await reader.read()
+                if (end) break
+                clearTimeout(alarm)
+                alarm = setTimeout(() => stop.abort(), 10000)
+                parts.push(value)
+                got += value.length
+                failures = 0
+                progress('film', Math.min(1, got / size))
+                const now = performance.now()
+                if (!mark && now - start > 1500) mark = { now, got }
+                const spent = mark ? now - mark.now : 0
+                if (copy !== copies.light && waits && spent > 1200 && ((size - got) * spent) / (got - mark.got) > 7000 && size - got > copies.light.size) {
+                  stop.abort()
+                  return null
+                }
+              }
+              if (got < size) throw new Error('incompleto')
+              progress('film', 1)
+              return new Blob(parts, { type: 'video/mp4' })
+            } catch (error) {
+              if (++failures > 4) throw error
+              await new Promise((r) => setTimeout(r, 500 * failures))
+            } finally {
+              clearTimeout(alarm)
+            }
+          }
+        }
+        /**
+         * Deja que el navegador baje el video mientras se ve, y avisa en cuanto lo que falta va a llegar antes de que haga falta.
+         * Devuelve null si con esta copia habría que esperar demasiado.
+         */
+        const stream = (copy) =>
+          new Promise((done, fail) => {
+            const start = performance.now()
+            let mark = null, moved = start, before = 0
+            const finish = (f, value) => (clearInterval(id), f(value))
+            const look = () => {
+              const now = performance.now()
+              if (film.error || now - moved > 10000) return finish(fail, new Error('video'))
+              const end = film.buffered.length ? film.buffered.end(0) : 0
+              if (end > before) [before, moved] = [end, now]
+              if (!end) return
+              mark ??= { now, end }
+              const total = film.duration
+              // Segundos de video que llegan por segundo, con un margen por si la conexión afloja.
+              const rate = now - mark.now > 350 ? ((end - mark.end) / (now - mark.now)) * 1000 : 0
+              const need = Math.min(total, Math.max(2, total * (1 - 0.65 * rate)))
+              progress('film', Math.min(1, end / need))
+              // El navegador deja de bajar por su cuenta cuando ya tiene de sobra.
+              const enough = end >= total - 0.3 || (film.networkState === 1 && end > 2) || (rate && end >= need)
+              if (enough && film.readyState >= 3) return progress('film', 1), finish(done, copy)
+              if (waits && copy !== copies.light && now - start > 2000 && (need - end) / Math.max(rate, 0.01) > 3) finish(done, null)
+            }
+            const id = setInterval(look, 60)
+            film.src = '/person/' + copy.file + '.mp4'
+            film.load()
+          })
+        // En iPhone y iPad el navegador no adelanta el video hasta que se reproduce: ahí se baja entero antes.
+        const whole = /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
+        let url = ''
+        const load = async (copy) => {
+          if (!whole)
+            try {
+              return ((await stream(copy)) ?? (await stream((copy = copies.light)))) === copies.light
+            } catch {
+              // Si el servidor o la conexión fallan a medias, queda bajarlo entero.
+            }
+          const blob = (await bring(copy)) ?? (await bring((copy = copies.light)))
+          if (url) URL.revokeObjectURL(url)
+          film.src = url = URL.createObjectURL(blob)
+          film.load()
+          return copy === copies.light
+        }
+
+        /** Primero baja el programa, que es pequeño y sin él no se abre; enseguida, el video, que si no se llevaría toda la conexión. */
+        const programFirst = new Promise((go) => {
+          const program = document.querySelector('script[type=module][src]')
+          const ahead = document.createElement('link')
+          if (!program || !ahead.relList.supports?.('modulepreload')) return go()
+          ahead.rel = 'modulepreload'
+          ahead.crossOrigin = ''
+          ahead.onload = ahead.onerror = go
+          ahead.href = program.src
+          document.head.append(ahead)
+          setTimeout(go, 3000)
+        })
+
+        let leave
+        const opening = (window.opening = {
+          film, waits, progress,
+          /** Se cumple cuando el video ya puede verse sin cortes; dice si es la copia ligera. */
+          loaded: film ? Promise.all([choose(), programFirst]).then(([copy]) => load(copy)) : Promise.resolve(true),
+          lighter: () => load(copies.light),
+          /** Se cumple si algo impide que la página termine de cargar. */
+          skipped: new Promise((r) => (leave = r)),
+          /** Retira la espera. */
+          reveal() {
+            if (!page.classList.contains('esperando')) return
+            page.classList.remove('esperando')
+            document.getElementById('root').inert = false
+            espera.classList.add('lista')
+            setTimeout(() => espera.remove(), 1000)
+            for (const name of ['wheel', 'touchmove', 'keydown']) window.removeEventListener(name, hold, true)
+          },
+        })
+        opening.loaded.catch(() => {})
+        opening.skipped.then(() => setTimeout(opening.reveal, 1500))
+        // Mientras carga, la página no se mueve debajo.
+        const hold = (e) => {
+          if (e.type === 'keydown' && !/^(Arrow|Page| $|Home|End)/.test(e.key)) return
+          if (e.type === 'keydown' && e.target.closest?.('#espera')) return
+          e.stopImmediatePropagation()
+          if (e.cancelable) e.preventDefault()
+        }
+
+        if (film) {
+          film.muted = film.playsInline = true
+          film.preload = 'auto'
+        }
+        if (film) entrada.appendChild(document.createElement('div')).append(film)
+        if (elsewhere) entrada.classList.add('lista')
+        if (!waits) return espera.remove()
+        page.classList.add('esperando')
+        for (const name of ['wheel', 'touchmove', 'keydown']) window.addEventListener(name, hold, { capture: true, passive: false })
+        // Si el programa no llega a arrancar, la página no se queda tapada.
+        setTimeout(leave, 45000)
+      })()
+    </script>
+    <div id="root"></div>
+    <script>if (window.opening.waits) document.getElementById('root').inert = true</script>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
