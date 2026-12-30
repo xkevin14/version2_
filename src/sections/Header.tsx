@@ -1,9 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { person, services } from '../content'
-import { usePlace } from '../scroll'
 import { folderStyle } from '../state'
-import { Button } from './Button'
 
 const links = [
   ['Áreas de práctica', '#servicios'],
@@ -12,9 +10,7 @@ const links = [
   ['Honorarios', '#honorarios'],
 ]
 
-/** Su botón de consulta solo está en la portada: después acompaña «Agendar consulta» y dos iguales a la vez estorban. */
 export function Header() {
-  const { stop } = usePlace()
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState('')
   const toggle = useRef<HTMLButtonElement>(null)
@@ -38,7 +34,7 @@ export function Header() {
   }, [open])
 
   return (
-    <header className="header" data-past={stop > 0 || undefined}>
+    <header className="header">
       <a className="brand" href="#inicio" onClick={() => setOpen(false)}>{person.name}</a>
       <motion.nav className="links" aria-label="Principal" layoutRoot onPointerLeave={() => setOver('')}>
         {links.map(([label, href]) => (
@@ -60,7 +56,6 @@ export function Header() {
           </a>
         ))}
       </motion.nav>
-      <Button small className="header-cta" href="#contacto">Solicitar consulta</Button>
       <motion.button whileTap={{ scale: 0.94 }} transition={{ duration: 0.12 }} ref={toggle} className="menu-toggle" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(!open)}>
         {open ? 'Cerrar' : 'Menú'}
         <svg viewBox="0 0 20 14" aria-hidden="true">
