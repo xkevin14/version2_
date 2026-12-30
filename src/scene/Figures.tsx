@@ -2,7 +2,8 @@ import { useFrame, useThree } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { stops, type Matter } from '../content'
-import { arrival, filmLoaded, noScene, report, whileCalm } from '../film'
+import { arrival, filmLoaded, noScene, report, sceneSteady, whileCalm } from '../film'
+import { onPlace } from '../scroll'
 import { getChoices, live, reducedMotion, serviceOf } from '../state'
 import { dress, finishes, ownFinish, type Finish } from './finishes'
 import { cut, polygon } from './kit'
@@ -81,10 +82,23 @@ export function Figures({ onAll }: { onAll: () => void }) {
         for (const m of Object.values(finishes)) for (const map of [m.map, m.normalMap, m.roughnessMap]) if (map) gl.initTexture(map)
       }, console.error)
       const prepared: Promise<unknown>[] = []
-      for (const [name, stop] of MODELS) {
-        if (stop) await filmLoaded
-        const [model] = await Promise.all([loadModel(name), dressed])
-        await whileCalm()
+      // Los archivos se adelantan en cuanto el video tiene lo suyo: así, quien baja nada más abrir no se encuentra la escena vacía.
+      const gone = new Promise<void>((r) => {
+        if (live.goal.stop) return r()
+        const off = onPlace(() => (off(), r()))
+      })
+      const files = new Map<string, Promise<Model>>()
+      const fetchModel = (name: string) => files.get(name) ?? files.set(name, loadModel(name)).get(name)!
+      void filmLoaded.then(() => MODELS.slice(1, 5).forEach(([name]) => fetchModel(name).catch(() => {})))
+      const left = [...MODELS]
+      while (left.length) {
+        // El primero no espera a nada. Los demás ceden la gráfica hasta que la escena ya se mueve bien, salvo que alguien ya vaya hacia ellos.
+        if (left.length < MODELS.length) await Promise.race([sceneSteady, gone])
+        // Va antes el de la escena que se está mirando.
+        const next = left.length === MODELS.length ? 0 : left.reduce((a, [, s], i) => (Math.abs(s - live.goal.stop) < Math.abs(left[a][1] - live.goal.stop) ? i : a), 0)
+        const [[name, stop]] = left.splice(next, 1)
+        const [model] = await Promise.all([fetchModel(name), dressed])
+        if (stop) await whileCalm()
         if (!alive) return
         const made = mount(model, stop)
         setEntries((old) => [...old, ...made])
@@ -114,7 +128,7 @@ export function Figures({ onAll }: { onAll: () => void }) {
     const dt = Math.min(delta, 0.05)
     if (!reducedMotion) clock.time += dt
     // En el ensayo se dibuja ya armada, para que la gráfica la conozca, sin gastar su llegada.
-    const rehearsing = arrival.phase === 'wait'
+    const rehearsing = arrival.phase !== 'open'
     if (entries[0]?.ready && !rehearsing) clock.intro = Math.min(1, clock.intro + Math.min(delta, 0.12) / (journey.stop > 0.2 ? 0.5 : 2.2))
     gates.visible = Math.abs(journey.stop - PROJECTS_STOP) < 0.7
     const { matter, papers } = getChoices()

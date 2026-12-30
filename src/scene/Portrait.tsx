@@ -126,8 +126,8 @@ export function Portrait({ onShow }: { onShow: () => void }) {
 
     if (arrival.lost) f.lost = true
     const ready = !!video && !f.lost && video.readyState >= 2
-    // En el ensayo, tapado, solo se sube un cuadro a la gráfica: del video se ocupa `film.ts`.
-    const rehearsing = arrival.phase === 'wait'
+    // En el ensayo, que no se ve, solo se sube un cuadro a la gráfica: del video se ocupa `film.ts`.
+    const rehearsing = arrival.phase !== 'open'
     if (rehearsing && ready && f.map) {
       f.map.needsUpdate = true
       u.uMap.value = f.map

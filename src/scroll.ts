@@ -28,14 +28,15 @@ export const usePlace = () =>
 function measure() {
   rests = []
   let stop = 0
-  const view = window.innerHeight
-  for (const el of document.querySelectorAll<HTMLElement>('main > section')) {
-    const top = Math.round(el.getBoundingClientRect().top + window.scrollY)
-    const height = el.offsetHeight
+  const [view, scrolled] = [window.innerHeight, window.scrollY]
+  // Primero se mide todo y después se escribe: alternarlo obligaba a recalcular la página una vez por sección.
+  const sections = [...document.querySelectorAll<HTMLElement>('main > section')].map((el) => ({ el, top: Math.round(el.getBoundingClientRect().top + scrolled), height: el.offsetHeight }))
+  for (const { el, top, height } of sections) {
     if (el.dataset.stop) stop = Number(el.dataset.stop)
     const scenes = Number(el.dataset.scenes ?? 1)
     // Donde la escena cabe entera, el navegador no arrastra nada por su cuenta; en los textos largos, sí.
-    el.style.touchAction = still() || (scenes === 1 && height - view >= 24) ? '' : 'pinch-zoom'
+    const touch = still() || (scenes === 1 && height - view >= 24) ? '' : 'pinch-zoom'
+    if (el.style.touchAction !== touch) el.style.touchAction = touch
     if (scenes > 1)
       for (let i = 0; i < scenes; i++) {
         const y = Math.round(top + (height / scenes) * i)

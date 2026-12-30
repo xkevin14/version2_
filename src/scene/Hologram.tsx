@@ -117,7 +117,7 @@ export function Hologram() {
     if (!group.current.visible) return
     const dt = Math.min(delta, 0.1)
     const c = clock.current
-    if (arrival.phase !== 'wait') c.grow = Math.min(1, c.grow + dt / 2.4)
+    if (arrival.phase === 'open') c.grow = Math.min(1, c.grow + dt / 2.4)
     if (!reducedMotion) c.time += dt
     const inHero = 1 - ease(stop, 0.2, 0.9)
     const u = material.uniforms

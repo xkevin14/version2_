@@ -184,6 +184,8 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
         a.el.style.transform = transform
       }
     }
+    /** Si los textos no le dejan sitio, el objeto descansa por encima de la pantalla: ahí no se enseña ni cruza por delante de otro. */
+    const fits = (n: number) => (spot(n)?.y ?? 1) > 0
     /** Altura desde la que entra un objeto, o hacia la que se va. */
     const off = (n: number, side: number) => (softMotion ? 'translate(-50%, -50%)' : `translate(-50%, -50%) translateY(${px(side * h * (acts[n].stop === PROJECTS_STOP ? 1 : 0.92))})${acts[n].stop === PROJECTS_STOP && side > 0 ? ' scale(0.82)' : ''}`)
     const CENTER = 'translate(-50%, -50%) translateY(0px)'
@@ -257,7 +259,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
       const a = acts[n]
       place(n, false)
       const was = moving.has(a.box) ? null : { transform: off(n, side), ...(softMotion && { opacity: '0' }) }
-      see(a.el, true)
+      see(a.el, fits(n))
       if (n !== CONTACT) move(a.box, { transform: CENTER, ...(softMotion && { opacity: '1' }) }, was, TRIP)
       const ball = ballOf(n)
       if (ball) move(ball, { opacity: '1' }, moving.has(ball) ? null : { opacity: '0' }, quick)
@@ -369,9 +371,12 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
           paintAt(n)
         }
         // Con movimiento suave no salen de la pantalla: ahí se quedan ocultos.
-        see(a.el, wait && !softMotion && !reducedMotion && !!a.placed)
+        see(a.el, wait && fits(n) && !softMotion && !reducedMotion && !!a.placed)
       })
-      if (here >= 0) place(here, false)
+      if (here >= 0) {
+        place(here, false)
+        see(acts[here].el, fits(here))
+      }
       const films = new Set<string>()
       for (const n of [here, ...near]) {
         const img = n >= 0 && still(n)

@@ -17,6 +17,8 @@ export const film = opening.film
 
 /** Segundo del video en el que él ya está quieto, con los brazos cruzados. */
 const SETTLED = 6
+/** Lo más que se espera a la escena 3D, en milisegundos desde que se abrió la página. Si no llega, se termina de preparar mientras él camina. */
+const BUDGET = 2200
 /** Tiempo sin avanzar que se considera un atasco, en milisegundos. */
 const STUCK = 900
 /** Cuadros por segundo por debajo de los cuales el video se ve a saltos. Está filmado a 24. */
@@ -42,6 +44,8 @@ const enter = (phase: Phase) => {
   arrival.phase = phase
   listeners.forEach((l) => l())
 }
+/** Cierto cuando el primer objeto ya está en la gráfica: dibujar antes solo le quita procesador a la carga. */
+export const useFirst = () => useSyncExternalStore(listen, () => arrival.first)
 export const usePhase = () => useSyncExternalStore(listen, () => arrival.phase)
 
 /** Se cumple cuando el video ya puede verse sin cortes, o no va a llegar: lo que no urge le cede la conexión. */
@@ -63,11 +67,16 @@ const part = (name: keyof typeof PARTS) => new Promise<void>((done) => (got.has(
 export function report(name: keyof typeof PARTS) {
   if (got.has(name)) return
   got.add(name)
-  if (name === 'first') arrival.first = true
+  if (name === 'first') {
+    arrival.first = true
+    listeners.forEach((l) => l())
+  }
   if (name === 'steady') arrival.steady = true
   waiting.get(name)?.()
   opening.progress('page', [...got].reduce((sum, k) => sum + PARTS[k], 0))
 }
+/** Se cumple cuando la escena 3D ya se mueve con fluidez: los objetos que no están a la vista esperan hasta entonces. */
+export const sceneSteady = part('steady')
 /** Sin escena 3D no hay nada más que preparar. */
 export const noScene = () => (['first', 'steady', 'rest'] as const).forEach(report)
 /** La foto final toma el lugar del video, en el mismo encuadre. */
@@ -153,16 +162,18 @@ function walk(video: HTMLVideoElement) {
   for (const name of GESTURES) window.addEventListener(name, go, { passive: true })
 }
 
-/** Primero se prepara y se ensaya lo que se va a ver; solo entonces se levanta la espera y él empieza a caminar. */
+/** La espera se levanta en cuanto el video puede verse; a la escena 3D se le da solo un momento más. */
 async function open(video: HTMLVideoElement) {
   const skipped = opening.skipped.then(() => true)
   const ready = async () => {
-    const [light] = await Promise.all([opening.loaded, part('steady')])
+    const light = await opening.loaded
+    await Promise.race([sceneSteady, pause(Math.max(0, BUDGET - performance.now()))])
+    // Si solo faltan los últimos cuadros del ensayo, sale mejor terminarlos: hacerlo ya en marcha le costaría un tropiezo al video.
+    if (arrival.first) await Promise.race([sceneSteady, pause(600)])
     if (arrival.lost) return false
     // La copia ligera es la última que hay: ensayarla no cambiaría nada, y si no arranca, `watch` lo nota.
-    if (light) return false
-    // El resto de los objetos se espera solo un momento y si la carga va rápida: si no, llegan cuando él ya está quieto.
-    await Promise.race([part('rest'), pause(Math.min(1200, Math.max(0, 4000 - performance.now())))])
+    // Un procesador holgado tampoco lo necesita, y con la escena a medio preparar la medida saldría falsa.
+    if (light || !arrival.steady || navigator.hardwareConcurrency >= 8) return false
     let fps = await rehearse(video)
     if (fps < FLUID) {
       await opening.lighter()

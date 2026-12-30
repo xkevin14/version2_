@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { person, services } from '../content'
+import { usePlace } from '../scroll'
 import { folderStyle } from '../state'
 import { Button } from './Button'
 
@@ -11,7 +12,9 @@ const links = [
   ['Honorarios', '#honorarios'],
 ]
 
+/** Su botón de consulta solo está en la portada: después acompaña «Agendar consulta» y dos iguales a la vez estorban. */
 export function Header() {
+  const { stop } = usePlace()
   const [open, setOpen] = useState(false)
   const [over, setOver] = useState('')
   const toggle = useRef<HTMLButtonElement>(null)
@@ -35,7 +38,7 @@ export function Header() {
   }, [open])
 
   return (
-    <header className="header">
+    <header className="header" data-past={stop > 0 || undefined}>
       <a className="brand" href="#inicio" onClick={() => setOpen(false)}>{person.name}</a>
       <motion.nav className="links" aria-label="Principal" layoutRoot onPointerLeave={() => setOver('')}>
         {links.map(([label, href]) => (

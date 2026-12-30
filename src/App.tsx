@@ -18,7 +18,7 @@ import { Career } from './sections/Career'
 import { Fees } from './sections/Fees'
 import { Situations } from './sections/Situations'
 import { Contact } from './sections/Contact'
-import { Onward } from './sections/Onward'
+import { Book, Onward, useEnded } from './sections/Onward'
 
 const lite = needsLite()
 // Antes del primer dibujo, para no montar los textos dos veces.
@@ -67,7 +67,7 @@ export default function App() {
     let id = 0
     // Se cuenta desde que el motor 3D ya bajó: una conexión lenta no es un equipo lento.
     void Promise.all([filmLoaded, scene?.catch(() => {})]).then(() => {
-      id = window.setTimeout(() => arrival.phase === 'wait' && !arrival.steady && setLight(true), PATIENCE)
+      id = window.setTimeout(() => !arrival.steady && setLight(true), PATIENCE)
     })
     return () => clearTimeout(id)
   }, [light])
@@ -76,6 +76,7 @@ export default function App() {
     return startScroll()
   }, [])
 
+  const ended = useEnded('contacto')
   const flat = useFlat()
   useEffect(() => (flat ? livePage() : loadMoves((moves) => moves.followScroll(root.current!))), [flat])
 
@@ -109,7 +110,8 @@ export default function App() {
           <Fees />
           <Contact />
         </main>
-        <Onward last="contacto" />
+        <Onward ended={ended} />
+        <Book ended={ended} />
       </div>
     </MotionConfig>
   )

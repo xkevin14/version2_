@@ -10,8 +10,7 @@
   --fg: var(--paper);
   --pad: clamp(1.25rem, 4vw, 4.5rem);
   --out: cubic-bezier(0.22, 1, 0.36, 1);
-  --onward-long: 2.2rem;
-  --onward-low: 0.9rem;
+  --onward-low: 0.55rem;
   --foot: 4rem;
   --serif: 'Marcellus', 'Optima', 'Palatino Linotype', serif;
   color-scheme: dark;
@@ -127,6 +126,8 @@ main { position: relative; }
 .links a > span { position: relative; }
 .links-plate { position: absolute; inset: 0; border-radius: 0.6rem; background: linear-gradient(rgb(190 255 236 / 0.16), rgb(159 245 220 / 0.05)); box-shadow: inset 0 1px 0 rgb(214 255 243 / 0.4), inset 0 0 0 1px rgb(159 245 220 / 0.2); }
 .header-cta { justify-self: end; }
+.header .header-cta { transition: opacity 0.3s, visibility 0s; }
+.header[data-past] .header-cta { opacity: 0; visibility: hidden; transition: opacity 0.3s, visibility 0s 0.3s; }
 .menu-toggle, .menu { display: none; }
 .header[data-over-solid] { color: var(--bar-fg); background: var(--bar); }
 .header[data-at-contact]:not(:focus-within) { transform: translateY(-110%); visibility: hidden; }
@@ -148,21 +149,63 @@ main { position: relative; }
 .hero .lead { grid-row: 3; max-width: 27em; margin-bottom: 1.3rem; }
 .hero .actions { grid-row: 4; }
 
-/* Señal de que la página sigue: un hilo de luz que baja hasta una punta. Solo mueve transform y opacity.
-   --foot es la franja que las secciones le dejan libre al pie. */
-.onward { position: fixed; z-index: 10; left: 50%; bottom: var(--onward-low); display: grid; justify-items: center; width: 3.75rem; margin-left: -1.875rem; padding: 0.4rem 0 0; border: 0; background: none; color: #f3c878; opacity: 0; visibility: hidden; transition: opacity 0.4s, visibility 0s 0.4s; -webkit-tap-highlight-color: transparent; }
+/* Señal de que la página sigue: tres puntas por las que baja una luz. Solo mueve transform y opacity.
+   --foot es la franja que las secciones le dejan libre al pie; el botón de agendar comparte esa franja, a la derecha. */
+.onward { position: fixed; z-index: 10; left: 50%; bottom: var(--onward-low); display: grid; place-items: center; width: 3.2rem; height: 2.9rem; padding: 0; border: 0; background: none; color: #f8d58e; opacity: 0; visibility: hidden; transform: translateX(-50%); transition: opacity 0.4s, visibility 0s 0.4s; -webkit-tap-highlight-color: transparent; }
 .onward.visible { opacity: 1; visibility: visible; transition: opacity 0.7s 0.5s, visibility 0s; }
 .esperando .onward.visible { opacity: 0; transition: none; }
 /* Sombra suave, para que se lea también cuando pasa texto por debajo. */
-.onward::before { content: ''; position: absolute; z-index: -2; inset: -0.6rem -1.4rem calc(var(--onward-low) * -1); background: radial-gradient(closest-side, rgb(5 14 11 / 0.82) 25%, transparent); }
-.onward::after { content: ''; position: absolute; z-index: -1; left: 50%; bottom: -0.75rem; width: 3.4rem; height: 2.2rem; margin-left: -1.7rem; background: radial-gradient(closest-side, rgb(255 205 120 / 0.5), transparent); opacity: 0.25; animation: onward-glow 2.4s infinite; }
-.onward i { position: relative; width: 2px; height: var(--onward-long); border-radius: 1px; overflow: hidden; background: linear-gradient(transparent, rgb(243 200 120 / 0.75)); }
-.onward i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, #fff3d8 80%, transparent); transform: translateY(-100%); animation: onward-light 2.4s cubic-bezier(0.5, 0, 0.3, 1) infinite; }
-.onward svg { width: 1.4rem; margin-top: -0.6rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; overflow: visible; animation: onward-tip 2.4s ease-out infinite; }
-@keyframes onward-light { 50%, to { transform: translateY(100%); } }
-@keyframes onward-tip { 0%, 30% { opacity: 0.85; transform: none; } 44% { opacity: 1; transform: translateY(5px); } 80%, to { opacity: 0.85; transform: none; } }
-@keyframes onward-glow { 0%, 30% { opacity: 0.25; } 44% { opacity: 1; } 85%, to { opacity: 0.25; } }
+.onward::before { content: ''; position: absolute; inset: -0.5rem -0.7rem; background: radial-gradient(closest-side, rgb(5 14 11 / 0.75) 30%, transparent); }
+.onward svg { position: relative; width: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.onward path { opacity: 0.4; animation: onward-fall 1.8s infinite; }
+.onward path:nth-child(2) { animation-delay: 0.16s; }
+.onward path:nth-child(3) { animation-delay: 0.32s; }
+/* En la portada es más grande y además cae y rebota. */
+.onward.first svg { width: 2.3rem; animation: onward-drop 3.6s 1.5s infinite; }
+@keyframes onward-fall { 0%, 65%, to { opacity: 0.4; transform: translateY(-2px); } 22% { opacity: 1; transform: translateY(3px); } }
+@keyframes onward-drop {
+  0%, 50%, to { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  12% { transform: translateY(-0.4rem); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+  24% { transform: none; animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1); }
+  34% { transform: translateY(-0.15rem); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.4); }
+}
 @media (hover: hover) { .onward:hover { color: #fff3d8; } }
+
+/* Agendar una consulta: entra al dejar la portada y se retira al llegar al formulario. */
+.button.book { position: fixed; z-index: 11; right: var(--pad); bottom: var(--onward-low); --r: 1.5rem; min-height: 2.9rem; color: var(--ink); opacity: 0; visibility: hidden; transform: translateY(1.2rem) scale(0.9); transition: transform 0.3s, opacity 0.2s, visibility 0s 0.3s; }
+.button.book.visible { opacity: 1; visibility: visible; transform: none; transition: transform 0.55s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s 0.35s, visibility 0s; }
+.book .button-face { padding-inline: 0.95rem 1.15rem; box-shadow: 0 0.7rem 1.5rem -0.6rem rgb(0 0 0 / 0.85); }
+.book .button-words { flex-wrap: nowrap; white-space: nowrap; }
+.book .button-text svg { width: 1.3rem; stroke-width: 2; }
+/* Cada cuatro segundos da un latido: se levanta, suelta una onda, un brillo lo recorre, el calendario se mece y se marca la fecha. */
+.button.book { translate: 0 0; }
+.button.book.visible { transition: transform 0.55s 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), opacity 0.3s 0.35s, visibility 0s, translate 0.25s var(--out); }
+.book::after { content: ''; position: absolute; inset: 0; border-radius: inherit; border: 2px solid #f8d58e; opacity: 0; pointer-events: none; }
+.book.visible::after { animation: book-ring 4s 1.5s infinite; }
+.book.visible .button-face { animation: book-beat 4s 1.5s infinite; }
+.book .button-glint { transform: translateX(-140%); }
+.book.visible .button-glint { animation: book-glint 4s 1.5s infinite; }
+.book-icon { transform-origin: 50% 15%; }
+.book.visible .book-icon { animation: book-sway 4s 1.5s infinite; }
+.book-tick { stroke-dasharray: 1; }
+.book.visible .book-tick { animation: book-tick 4s 1.5s infinite; }
+.book .button-light { opacity: 0; transition: opacity 0.25s; }
+.book-wave { position: absolute; width: 22rem; height: 22rem; margin: -11rem 0 0 -11rem; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 255 255 / 0.2), rgb(255 253 240 / 0.95) 80%, transparent); }
+@media (hover: hover) {
+  /* Bajo el cursor deja de latir y responde: sube, se ilumina y vuelve a marcar la fecha. */
+  .book.visible:hover .button-face { animation: none; }
+  .book.visible:hover::after { animation: none; }
+  .book:hover .button-light { opacity: 1; }
+  .book.visible:hover .button-glint { animation: book-glint 1.6s; }
+  .book.visible:hover .book-icon { animation: book-sway 2.6s; }
+  .book.visible:hover .book-tick { animation: book-tick 2.6s; }
+}
+.book.visible:active .button-face { animation: none; }
+@keyframes book-ring { 0%, 12% { opacity: 0; transform: none; } 14% { opacity: 0.85; transform: none; } 45%, to { opacity: 0; transform: scale(1.14, 1.5); } }
+@keyframes book-beat { 0%, 24%, to { transform: none; } 7% { transform: translateY(-6px); } 13% { transform: translateY(1px); } 18% { transform: translateY(-2px); } }
+@keyframes book-glint { 0%, 8% { transform: translateX(-140%); } 34%, to { transform: translateX(560%); } }
+@keyframes book-sway { 0%, 32%, to { transform: none; } 6% { transform: rotate(-16deg); } 14% { transform: rotate(13deg); } 22% { transform: rotate(-7deg); } }
+@keyframes book-tick { 0%, 10% { stroke-dashoffset: 1; } 28%, to { stroke-dashoffset: 0; } }
 
 /* Asoma la sección siguiente: su color y el techo de la casa. --peek es lo que se ve; el resto sube al deslizar. */
 .next-up { display: none; }
@@ -206,7 +249,7 @@ main { position: relative; }
 .services-view { height: 100svh; display: grid; grid-template-rows: 1fr auto; padding: 6.6rem var(--pad) 0; overflow: hidden; }
 .services-view .title { font-size: clamp(2.2rem, 5.2vw, 5.6rem); max-width: 10.5em; align-self: start; }
 .folder > .tabs { max-width: 62rem; }
-[role='tabpanel'] { position: relative; overflow: clip; background: rgb(6 17 14 / 0.78); border-top: 1px solid var(--edge); backdrop-filter: blur(18px); margin-inline: calc(var(--pad) * -1); padding: 1.7rem var(--pad) 1.9rem; }
+[role='tabpanel'] { position: relative; overflow: clip; background: rgb(6 17 14 / 0.78); border-top: 1px solid var(--edge); backdrop-filter: blur(18px); margin-inline: calc(var(--pad) * -1); padding: 1.7rem var(--pad) 2.8rem; }
 .folder-body { display: grid; grid-template-columns: 1.15fr 1fr 1.15fr; gap: 1.5rem clamp(2rem, 5vw, 5.5rem); min-height: 9.5rem; }
 .folder-body ul { display: grid; align-content: start; gap: 0.45rem; font-weight: 580; }
 .folder-body h3 { font-size: 1.125rem; margin-bottom: 0.25rem; }
@@ -406,15 +449,17 @@ main { position: relative; }
   :root[data-menu] .header { color: var(--paper); background: none; }
 }
 @media (max-width: 860px), (max-aspect-ratio: 1/1) {
-  :root { --onward-long: 1.7rem; --onward-low: 0.5rem; --foot: 3.1rem; }
-  .hero { --peek: 3.6rem; padding-bottom: calc(var(--peek) + 0.2rem); align-content: end; gap: 0.4rem; }
+  :root { --onward-low: max(0.35rem, env(safe-area-inset-bottom)); --foot: 3.5rem; }
+  .hero { --peek: 4rem; padding-bottom: calc(var(--peek) + 0.2rem); align-content: end; gap: 0.4rem; }
   .hero::before { background: linear-gradient(to top, #06110e 34%, rgb(6 17 14 / 0.65) 44%, transparent 56%); }
   .next-up { display: block; position: absolute; left: 0; right: 0; top: calc(100% - var(--peek)); width: 100%; height: calc(var(--peek) + 22svh); padding: 0; border: 0; overflow: hidden; background: none; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); -webkit-tap-highlight-color: transparent; }
   .next-up::before { content: ''; position: absolute; inset: 0; background: radial-gradient(80% 90% at 74% 55%, #8d2636, transparent), linear-gradient(#4a111d, #1d060b); -webkit-mask-image: linear-gradient(transparent, #000 4.5rem); mask-image: linear-gradient(transparent, #000 4.5rem); }
   .next-up img { --w: min(66vw, 24rem); position: absolute; left: 75%; top: calc(var(--peek) - 0.5rem - 0.29 * var(--w)); width: var(--w); max-width: none; transform: translate(-50%, 0); animation: next-up 4.8s 1.2s infinite; }
-  /* Sobre el color liso de esa franja la flecha no necesita sombra. */
-  .onward::before { transition: opacity 0.3s; }
-  .onward.first::before { opacity: 0; }
+  /* Con el botón de agendar a la derecha, la flecha queda en el centro del espacio que sobra. */
+  .onward:not(.first) { left: calc((100vw - 10.5rem) / 2); }
+  .button.book { right: calc(var(--pad) - 0.25rem); min-height: 2.75rem; font-size: 0.9375rem; }
+  .book .button-face { padding-inline: 0.7rem 0.85rem; }
+  .book .button-text { gap: 0.4rem; }
   .hero-copy { display: grid; grid-template-rows: none; gap: 0.9rem; }
   .hero .role, .hero .lead, .hero .actions { grid-row: auto; margin: 0; }
   .hero h1 { grid-row: 1; font-size: clamp(2.2rem, 12.4vw, 7rem); }
@@ -494,7 +539,7 @@ main { position: relative; }
 :root[data-light] [role='tabpanel'] { background: rgb(6 17 14 / 0.9); }
 /* Pantallas bajas: cede el texto secundario antes que el objeto o las pestañas. */
 @media (max-height: 700px) and (min-width: 861px) and (min-aspect-ratio: 1/1) {
-  :root { --onward-long: 1.4rem; --onward-low: 0.5rem; --foot: 2.8rem; }
+  :root { --onward-low: 0.3rem; --foot: 3.4rem; }
   .hero { padding: 5rem var(--pad) 1.4rem; }
   .hero .lead { margin-bottom: 0.8rem; }
   .services-view .title, .process-view .title, .career-view .title { font-size: clamp(2rem, 7.4svh, 3.4rem); }
@@ -502,8 +547,9 @@ main { position: relative; }
   .cases-title { top: 5.2rem; }
   .career-view { gap: 1rem; }
   .career-copy { grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); font-size: 1rem; }
+  /* El texto termina antes del botón de agendar, que aquí queda a su altura. */
   [role='tabpanel'] { padding-block: 1.1rem; }
-  .folder-body { min-height: 8rem; }
+  .folder-body { min-height: 8rem; padding-right: 11.5rem; column-gap: 2rem; }
   .prepare-view { padding-block: 5rem 1rem; gap: 1rem; }
   .prepare-view .title { max-width: none; font-size: 2.4rem; }
   .pad-sheet fieldset label { min-height: 2.9rem; }
@@ -514,8 +560,8 @@ main { position: relative; }
   .career-copy img { display: none; }
 }
 @media (max-width: 860px) and (max-height: 740px), (max-aspect-ratio: 1/1) and (max-height: 740px) {
-  :root { --onward-long: 0.95rem; --onward-low: 0.4rem; --foot: 2.2rem; }
-  .hero { --peek: 3.1rem; }
+  :root { --onward-low: max(0.25rem, env(safe-area-inset-bottom)); --foot: 3.2rem; }
+  .hero { --peek: 3.5rem; }
   .folder-text, .career-copy p + p, .project-end { display: none; }
   .project-copy h3 { font-size: 2.1rem; }
   .project-card { padding: 0.9rem 1.1rem 1rem; }
@@ -536,7 +582,13 @@ main { position: relative; }
   .stages p { width: 8rem; font-size: 0.8125rem; }
   .career-copy { height: 0; overflow: hidden; }
 }
+/* Teléfonos muy bajos, como el iPhone SE: el dibujo y sus notas van antes que el texto de apoyo. */
+@media (max-height: 600px) and (max-width: 860px) and (max-aspect-ratio: 1/1) {
+  .career-copy { height: 0; overflow: hidden; }
+  .folder-body h3, .folder-body h3 + p { display: none; }
+}
 .quieto *, .quieto *::before, .quieto *::after { transition-duration: 0.01ms !important; }
 .quieto .rise-line, .quieto .ball { display: none; }
 .quieto h1 .rise-text { animation: none; }
-.quieto .onward::after, .quieto .onward svg, .quieto .onward i::after { animation: none; }
+.quieto :is(.onward, .book) *, .quieto .book::after { animation: none !important; }
+.quieto .onward path { opacity: 1; }

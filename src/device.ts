@@ -52,8 +52,17 @@ export function modest() {
   return hardwareConcurrency <= 4 || deviceMemory <= 4 || !STRONG.test(graphics() ?? '')
 }
 
+/** Por debajo de esto, en bytes por milisegundo (unos 2 Mb/s), el motor 3D le quitaría la conexión al video y la espera se haría eterna. */
+const SLOW_LINE = 230
+/** La velocidad se mide con lo que tardó en bajar este mismo programa. Si estaba guardado en el navegador, no hay nada que esperar. */
+function slowLine() {
+  const files = performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+  const program = files.filter((f) => f.transferSize > 5e4 && f.name.endsWith('.js')).sort((a, b) => b.transferSize - a.transferSize)[0]
+  return !!program && program.transferSize / Math.max(1, program.responseEnd - program.responseStart) < SLOW_LINE
+}
+
 export function needsLite() {
-  if (new URLSearchParams(window.location.search).has('ligera') || stored()) return true
+  if (new URLSearchParams(window.location.search).has('ligera') || stored() || slowLine()) return true
   const { hardwareConcurrency = 8, deviceMemory = 8 } = navigator as Navigator & { deviceMemory?: number }
   if (hardwareConcurrency <= 2 || deviceMemory <= 2) return true
   const drawnBy = graphics()

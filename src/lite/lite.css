@@ -20,8 +20,8 @@
 [data-flat]:not([data-back]) #etapa-3 { transition-delay: 1.5s; }
 [data-flat] .notes li[style*='opacity: 0;'] { transition-delay: 0s; transition-duration: 0.12s; }
 [data-flat] .figure { transition: opacity 0.2s; }
-/* La señal de seguir solo mueve la punta: tres brillos sin fin tenían a la gráfica trabajando siempre. */
-[data-flat] .onward::after, [data-flat] .onward i::after { animation: none; }
+/* En los equipos lentos, la señal y el botón se animan con menos piezas a la vez: así la gráfica descansa. */
+[data-flat] .book.visible .book-tick { animation: none; }
 /* «Metodología»: los textos esperan a que la bola llegue a su peldaño (`stairs.ts`). */
 html:not(.quieto)[data-flat] .stairs-box:not([data-told]) :is(h3, p, .done) { opacity: 0; }
 [data-flat] .done circle { transform-origin: 32px 32px; }

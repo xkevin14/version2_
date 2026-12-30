@@ -1,6 +1,6 @@
 import { services, stops } from '../content'
 import { choose, chooseMatter, folderStyle, serviceOf, useChoices } from '../state'
-import { Button, Slider } from './Button'
+import { Slider } from './Button'
 
 export function Prepare() {
   const { matter, situation, papers } = useChoices()
@@ -35,7 +35,6 @@ export function Prepare() {
             </fieldset>
             <div className="pad-foot">
               <p role="status">{papers.length === list.length ? 'Documentación completa.' : papers.length ? `${papers.length} de ${list.length} documentos disponibles.` : 'Marque los documentos disponibles.'}</p>
-              <Button small href="#contacto">Solicitar consulta</Button>
             </div>
           </div>
         </div>

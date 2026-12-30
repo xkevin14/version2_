@@ -2,9 +2,9 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { modest } from '../device'
-import { arrival, report, usePhase, whileCalm } from '../film'
+import { arrival, report, useFirst, usePhase, whileCalm } from '../film'
 import { usePlace } from '../scroll'
-import { live } from '../state'
+import { getChoices, live } from '../state'
 import { Aura } from './Aura'
 import { Figures } from './Figures'
 import { Gallery } from './Gallery'
@@ -100,8 +100,33 @@ export function Director() {
   )
 }
 
+/** Segundos sin movimiento para considerar la escena en reposo. */
+const REST = 1.2
+
 /**
- * Ensaya la escena mientras la tapa la espera: los primeros cuadros suben mallas, texturas y sombras a la gráfica, y la detienen.
+ * Dibuja la escena. En una gráfica modesta, cuando todo está quieto y solo queda el vaivén de los objetos, dibuja unos 30 cuadros
+ * por segundo en vez de 60: no se nota, y el equipo no se calienta ni gasta batería. Al menor movimiento vuelve a dibujarlos todos.
+ */
+function Painter() {
+  const [thrifty] = useState(modest)
+  const f = useRef({ key: '', choices: getChoices(), still: 0, since: 0 }).current
+  useFrame(({ gl, scene, camera }, delta) => {
+    const key = [journey.stop, journey.project, journey.column, live.pointer.x, live.pointer.y].map((n) => n.toFixed(3)).join()
+    const choices = getChoices()
+    if (key !== f.key || choices !== f.choices) Object.assign(f, { key, choices, still: 0 })
+    else f.still += delta
+    f.since += delta
+    // La portada lleva video y los casos cuentan su historia: ahí se dibuja siempre.
+    const busy = journey.stop < 0.5 || Math.abs(journey.stop - PROJECTS_STOP) < 0.7
+    if (thrifty && !busy && f.still > REST && f.since < 0.03) return
+    f.since = 0
+    gl.render(scene, camera)
+  }, 1)
+  return null
+}
+
+/**
+ * Ensaya la escena sin que se vea, tras la espera o mientras él camina: los primeros cuadros suben mallas, texturas y sombras a la gráfica, y la detienen.
  * Termina cuando los cuadros salen seguidos. Si en un buen rato no lo consigue, el equipo no da para el 3D.
  */
 function Rehearsal({ onDone, onGiveUp }: { onDone: () => void; onGiveUp: () => void }) {
@@ -128,6 +153,7 @@ export default function Stage({ onReady, onLost }: { onReady: () => void; onLost
   const wake = useCallback(() => setAwake(true), [])
   const [settled, setSettled] = useState(false)
   const phase = usePhase()
+  const first = useFirst()
   const [rehearsed, setRehearsed] = useState(false)
   const endRehearsal = useCallback(() => {
     setRehearsed(true)
@@ -161,14 +187,14 @@ export default function Stage({ onReady, onLost }: { onReady: () => void; onLost
     <Canvas
       shadows="percentage"
       dpr={steps[level].dpr}
-      // Mientras él camina, la escena duerme ya preparada: la tarjeta gráfica es toda para el video.
-      frameloop={awake && !covered && (phase === 'open' || !rehearsed) ? 'always' : 'never'}
+      // Mientras él camina, la escena duerme en cuanto está preparada: la tarjeta gráfica es toda para el video.
+      frameloop={awake && !covered && (phase === 'open' || (first && !rehearsed)) ? 'always' : 'never'}
       onCreated={({ gl }) => gl.domElement.addEventListener('webglcontextlost', onLost, { once: true })}
       camera={{ fov: FOV, near: 0.1, far: 90, position: [0, 0, 9] }}
       gl={{ antialias: true, powerPreference: 'high-performance' }}
     >
       {settled && <Quality level={level} best={best} last={steps.length - 1} onChange={setLevel} onGiveUp={onLost} />}
-      {phase === 'wait' && !rehearsed && <Rehearsal onDone={endRehearsal} onGiveUp={onLost} />}
+      {!rehearsed && <Rehearsal onDone={endRehearsal} onGiveUp={onLost} />}
       <Director />
       <Suspense fallback={null}>
         <Figures onAll={bringCases} />
@@ -179,6 +205,7 @@ export default function Stage({ onReady, onLost }: { onReady: () => void; onLost
       </Suspense>
       <Suspense fallback={null}>{(cases || farthest > 1) && <Gallery />}</Suspense>
       <Notes />
+      <Painter />
     </Canvas>
   )
 }
