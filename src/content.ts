@@ -39,7 +39,7 @@ export const services: Service[] = [
     items: ['Compraventas y estudio de títulos', 'Arrendamientos, mora y desalojos', 'Propiedad horizontal y linderos'],
     result: 'Situación legal del inmueble, riesgos identificados y acciones recomendadas.',
     papers: ['Escritura o contrato de arrendamiento', 'Comprobantes de pago', 'Comunicaciones con la otra parte', 'Fotografías del inmueble'],
-    notes: [{ text: 'Escritura pública', at: [0.95, 0.62, 0.5], tall: [1.9, 2.35] }, { text: 'Contrato de arrendamiento', at: [-0.13, -1.05, 0.95], tall: [-0.5, -2.2], reach: 10.5 }],
+    notes: [{ text: 'Escritura pública', at: [0.95, 0.62, 0.5], tall: [1.9, 2.35] }, { text: 'Contrato de arrendamiento', at: [-0.13, -1.05, 0.95], tall: [-0.5, -2.5], reach: 10.5 }],
   },
   {
     id: 'contratos',

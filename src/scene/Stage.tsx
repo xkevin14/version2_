@@ -13,7 +13,7 @@ import { Notes } from './Notes'
 import { Portrait } from './Portrait'
 import { firstLevel, levels, Quality } from './Quality'
 import { Warmup } from './Warmup'
-import { advance, caseAt, ease, FOV, journey, measureSlots, mixMood, mood, moveSphere, placeCamera, PROJECTS_STOP, SCREEN, SECOND_SET } from './path'
+import { advance, caseAt, ease, FOV, journey, measureSlots, mixMood, mood, moveSphere, placeCamera, PROJECTS_STOP, SCREEN, SECOND_SET, squat } from './path'
 
 /** Cierto mientras una sección de fondo sólido tapa la pantalla entera. */
 function useCovered() {
@@ -52,7 +52,7 @@ export function Director() {
   }, [scene, background, fog])
 
   useFrame((_, delta) => {
-    if (frame.current++ % 12 === 0 && size.width < size.height && Math.abs(journey.stop - PROJECTS_STOP) > 0.4) measureSlots(size.width, size.height)
+    if (frame.current++ % 12 === 0 && (size.width < size.height || squat()) && Math.abs(journey.stop - PROJECTS_STOP) > 0.4) measureSlots(size.width, size.height)
     advance(Math.min(delta, 0.1))
     mixMood()
     moveSphere()

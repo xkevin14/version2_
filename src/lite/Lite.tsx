@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { projects, services, type Matter } from '../content'
 import { arrival, film, noScene } from '../film'
-import { CAREER_STOP, clamp, ease, freeBox, journey, measureSlots, PROJECTS_STOP, restCenter, restDistance, shots, slots, SPAN } from '../scene/track'
+import { CAREER_STOP, clamp, ease, freeBox, journey, measureSlots, PROJECTS_STOP, restCenter, restDistance, shots, slots, SPAN, squat } from '../scene/track'
 import { pinner } from '../scene/pins'
 import { onPlace, onTexts, TRIP } from '../scroll'
 import { live, reducedMotion, setFlat, softMotion, useChoices } from '../state'
@@ -338,7 +338,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
 
     /** Mide los huecos entre los textos ya puestos y ajusta lo que esté a la vista. */
     const fit = () => {
-      if (upright()) {
+      if (upright() || squat()) {
         measureSlots(w, h)
         for (const s of Object.values(slots)) Object.assign(s, s.goal)
       }
@@ -430,7 +430,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
     const resize = () => {
       ;[w, h] = [layer.offsetWidth, layer.offsetHeight]
       if (here >= 0 && acts[here].stop === PROJECTS_STOP) box = freeBox(w, h) ?? box
-      if (upright()) measureSlots(w, h)
+      if (upright() || squat()) measureSlots(w, h)
       for (const s of Object.values(slots)) Object.assign(s, s.goal)
       acts.forEach((a, n) => {
         a.painted = ''
@@ -446,7 +446,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
     }
     const resized = new ResizeObserver(() => (layer.offsetWidth !== w || layer.offsetHeight !== h) && resize())
     resized.observe(layer)
-    if (upright()) measureSlots(w, h)
+    if (upright() || squat()) measureSlots(w, h)
     for (const s of Object.values(slots)) Object.assign(s, s.goal)
     go()
     fit()

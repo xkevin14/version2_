@@ -26,6 +26,11 @@ export const journey = { stop: 0, project: 0, column: 1 }
 export const slots: Record<number, { y: number; zoom: number; goal: { y: number; zoom: number } }> = {}
 /** Ese mismo hueco en los servicios, en píxeles: arriba, el título; abajo, las pestañas. */
 export const gap = { top: 0, bottom: 0 }
+/** Teléfono acostado: ancho, pero sin altura para el diseño de escritorio. La misma condición que en los estilos. */
+const low = window.matchMedia('(max-height: 500px) and (min-aspect-ratio: 1/1)')
+export const squat = () => low.matches
+/** En teléfonos, sitio de las etapas de la trayectoria entre el título y el texto, y lo que ocupa cada una, en píxeles. */
+export const stages = { top: 0, bottom: 0, tall: [] as number[], air: 10, tight: '' }
 const LAYOUT: [stops: number[], view: string, above: string | null, below: string][] = [
   [[1, 2, 3, 4], '.services-view', '.title', '.tabs'],
   [[6], '.prepare-view', null, '.title'],
@@ -43,12 +48,26 @@ function within(el: HTMLElement, box: HTMLElement) {
 
 export function measureSlots(w: number, h: number) {
   const header = document.querySelector('.header')?.clientHeight ?? 64
+  if (squat()) {
+    const box = document.querySelector<HTMLElement>('.career-view')
+    if (!box) return
+    stages.tall = [...box.querySelectorAll<HTMLElement>('.stages li')].map((li) => li.offsetHeight)
+    return void Object.assign(stages, { top: header, bottom: box.offsetHeight - parseFloat(getComputedStyle(box).paddingBottom) })
+  }
   for (const [ids, view, above, below] of LAYOUT) {
     const box = document.querySelector<HTMLElement>(view)
     const end = box?.querySelector<HTMLElement>(below)
     if (!box || !end) continue
     const roof = above ? [...box.querySelectorAll<HTMLElement>(above)].at(-1) : null
     const top = above ? (roof ? within(roof, box) + roof.offsetHeight : 0) : header
+    if (ids[0] === CAREER_STOP) {
+      stages.tall = [...box.querySelectorAll<HTMLElement>('.stages li')].map((li) => li.offsetHeight)
+      const need = stages.tall.reduce((sum, x) => sum + x + stages.air, 0)
+      // Si las etapas no caben separadas, el texto de apoyo les deja su sitio mientras no cambie la pantalla.
+      if (within(end, box) - top < need) stages.tight = `${w} ${h}`
+      box.toggleAttribute('data-tight', stages.tight === `${w} ${h}`)
+      Object.assign(stages, { top, bottom: within(end, box) - stages.air })
+    }
     const room = within(end, box) - top
     if (ids[0] === 1) Object.assign(gap, { top, bottom: top + room })
     // La columna es más alta que ancha y deja aire bajo el título y sitio al texto de su base.
@@ -117,6 +136,14 @@ export const shots: { az: number; el: number; x: number; y: number; zoom?: numbe
   { az: 0.24, el: 0.08, x: -0.235, y: 0.22, zoom: 1.32, tall: [0.31, 1.45] },
 ]
 
+/** Con el teléfono acostado, la columna va al centro, con su lista a la derecha, y la escalera cabe encima de los pasos. */
+const reframe = () => {
+  shots[CAREER_STOP].x = squat() ? 0.02 : 0.14
+  Object.assign(shots[8], squat() ? { x: 0.14, y: 0.19, zoom: 2.2 } : { x: 0.2, y: 0.17, zoom: 1.5 })
+}
+reframe()
+low.addEventListener('change', reframe)
+
 /** Distancia de la cámara al objeto en una parada. */
 export function restDistance(i: number, aspect: number) {
   const { zoom = 1, tall } = shots[i]
@@ -149,6 +176,7 @@ export function freeBox(w: number, h: number) {
   // Con los textos debajo, la maqueta empieza donde acaba el rótulo, ya encogido.
   const title = document.querySelector<HTMLElement>('.cases-title')
   const roof = beside || !title ? top : title.offsetTop + title.offsetHeight * 0.6
+  // Debajo de la maqueta queda aire, para que su base no toque el título del caso.
   const left = beside ? copy.offsetLeft + copy.offsetWidth : 0
-  return { x: left, y: roof, w: w - left - (beside ? copy.offsetLeft * 0.4 : 0), h: (beside ? bottom : copy.offsetTop) - roof }
+  return { x: left, y: roof, w: w - left - (beside ? copy.offsetLeft * 0.4 : 0), h: beside ? (bottom - roof) * (squat() ? 0.88 : 1) : (copy.offsetTop - roof) * 0.9 }
 }
