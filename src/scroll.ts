@@ -25,6 +25,22 @@ export const onTexts = (l: () => void) => (settled.add(l), () => void settled.de
 export const usePlace = () =>
   useSyncExternalStore((l) => (listeners.add(l), () => void listeners.delete(l)), () => place)
 
+/** Sección en la que está la página. Va aparte porque dos secciones seguidas pueden compartir la misma parada de la escena. */
+let section = 'inicio'
+const sectionListeners = new Set<() => void>()
+export const useSection = () =>
+  useSyncExternalStore((l) => (sectionListeners.add(l), () => void sectionListeners.delete(l)), () => section)
+
+function enter(el?: HTMLElement) {
+  const id = el?.id || el?.getAttribute('aria-labelledby') || section
+  if (id === section) return
+  section = id
+  const tell = () => sectionListeners.forEach((l) => l())
+  // En la versión ligera, con el viaje ya en marcha, igual que los textos.
+  if (isFlat()) requestAnimationFrame(() => setTimeout(tell))
+  else tell()
+}
+
 function measure() {
   rests = []
   let stop = 0
@@ -54,6 +70,7 @@ function locate() {
   const y = glide ? glide.to : window.scrollY
   let here = rests[0]
   for (const r of rests) if (r.from <= y + window.innerHeight * 0.5) here = r
+  enter(here?.el)
   if (!here || (here.stop === place.stop && here.scene === place.scene)) return
   const heading = Math.sign(here.stop - place.stop || here.scene - place.scene)
   place = { stop: here.stop, scene: here.scene, heading }
@@ -208,7 +225,7 @@ export function startScroll() {
   let strength = 0
   const wheel = (e: WheelEvent) => {
     if (e.ctrlKey || still() || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return
-    if ((e.target as Element).closest?.('dialog, textarea, select, .menu')) return
+    if ((e.target as Element).closest?.('dialog, textarea, select')) return
     touched = false
     const size = Math.abs(e.deltaY) * (e.deltaMode === 1 ? 33 : 1)
     const now = e.timeStamp
@@ -234,7 +251,7 @@ export function startScroll() {
   const key = (e: KeyboardEvent) => {
     if (e.defaultPrevented || e.ctrlKey || e.altKey || e.metaKey || still()) return
     const target = e.target as Element
-    if (target.closest('dialog, input, textarea, select, .menu, [role=tablist]')) return
+    if (target.closest('dialog, input, textarea, select, [role=tablist]')) return
     if (e.key === ' ' && target.closest('button, a')) return
     const direction = { ArrowDown: 1, PageDown: 1, ' ': e.shiftKey ? -1 : 1, ArrowUp: -1, PageUp: -1 }[e.key]
     if (!direction) return
@@ -254,7 +271,7 @@ export function startScroll() {
   const touchstart = (e: TouchEvent) => {
     touched = true
     aim = null
-    const native = e.touches.length > 1 || still() || (window.visualViewport?.scale ?? 1) > 1.02 || !!(e.target as Element).closest?.('dialog, textarea, select, .menu')
+    const native = e.touches.length > 1 || still() || (window.visualViewport?.scale ?? 1) > 1.02 || !!(e.target as Element).closest?.('dialog, textarea, select')
     touch = { x: e.touches[0].clientX, y: e.touches[0].clientY, mine: native ? false : null }
     if (native) glide = null
   }

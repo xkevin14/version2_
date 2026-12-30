@@ -133,13 +133,15 @@ export const shots: { az: number; el: number; x: number; y: number; zoom?: numbe
   { az: -0.4, el: 0.2, x: 0.27, y: -0.01, zoom: 1.12, tall: [0.31, 1.62] },
   { az: -0.32, el: 0.1, x: 0.14, y: -0.01, zoom: 1.22, tall: [0.2, 1.1, -0.24] },
   { az: -0.5, el: 0.42, x: 0.2, y: 0.17, zoom: 1.5, tall: [0.2, 1.5] },
-  { az: 0.24, el: 0.08, x: -0.235, y: 0.22, zoom: 1.32, tall: [0.31, 1.45] },
+  { az: 0.24, el: 0.08, x: -0.235, y: 0.185, zoom: 1.4, tall: [0.31, 1.45] },
 ]
 
 /** Con el teléfono acostado, la columna va al centro, con su lista a la derecha, y la escalera cabe encima de los pasos. */
 const reframe = () => {
   shots[CAREER_STOP].x = squat() ? 0.02 : 0.14
   Object.assign(shots[8], squat() ? { x: 0.14, y: 0.19, zoom: 2.2 } : { x: 0.2, y: 0.17, zoom: 1.5 })
+  // La balanza deja libre la isla de arriba.
+  Object.assign(shots[9], squat() ? { y: 0.02, zoom: 1.5 } : { y: 0.185, zoom: 1.4 })
 }
 reframe()
 low.addEventListener('change', reframe)
