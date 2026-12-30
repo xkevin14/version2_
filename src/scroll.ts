@@ -7,9 +7,11 @@ type Rest = { from: number; to: number; stop: number; scene: number; el?: HTMLEl
 export type Place = { stop: number; scene: number; heading: number }
 
 /** Lo bastante largo para ver viajar la página. */
-const TIME = 880
+const TIME = 700
 /** La inercia de un panel táctil sigue llegando después: hasta aquí cuenta como el mismo gesto. */
 const INERTIA = 900
+/** Girando la rueda sin parar, una escena cada tanto. */
+const NOTCH = 640
 let rests: Rest[] = [{ from: 0, to: 0, stop: 0, scene: 0 }]
 let place: Place = { stop: 0, scene: 0, heading: 1 }
 let glide: { from: number; to: number; start: number } | null = null
@@ -106,9 +108,17 @@ function tick(now: number) {
 }
 
 /** Lo que dura un viaje en la versión ligera y cómo frena. La página y los objetos comparten las dos cosas. */
-export const TRIP = { duration: 680, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' }
+export const TRIP = { duration: 560, easing: 'cubic-bezier(0.22, 0.8, 0.3, 1)' }
 let trip: Animation | null = null
 let fades: Animation[] = []
+/** La foto y el video de la portada están fuera de `main`: viajan con ella cuando la portada entra o sale. */
+const cover = () => document.getElementById('entrada')
+/** Lo que el dedo lleva movida la página en la versión ligera. */
+let held = 0
+export type Tug = { stop: number; scene: number; px: number }
+const tugs = new Set<(t: Tug | null) => void>()
+/** El dedo arrastra hacia otra escena, `px` píxeles; `null` si volvió a donde empezó. Solo en la versión ligera. */
+export const onTug = (l: (t: Tug | null) => void) => (tugs.add(l), () => void tugs.delete(l))
 
 /**
  * El viaje de la versión ligera: la página salta a su destino y se dibuja desde donde estaba. Es una sola animación de `transform`,
@@ -119,9 +129,13 @@ function leap(y: number) {
   const [start, view] = [window.scrollY, window.innerHeight]
   const at = (p: number) => rests.findLast((r) => r.from <= p + 2)
   const [from, to] = [at(start), at(y)]
-  const left = trip?.playState === 'running' ? new DOMMatrix(getComputedStyle(main).transform).m42 : 0
+  const left = trip?.playState === 'running' ? new DOMMatrix(getComputedStyle(main).transform).m42 : held
   for (const a of [trip, ...fades]) a?.cancel()
   fades = []
+  // Lo que movió el dedo pasa a ser el punto de partida del viaje.
+  held = 0
+  main.style.transform = ''
+  cover()?.style.removeProperty('transform')
   // Dentro de un escenario fijo no se mueve la página, solo lo que hay en él.
   const fixed = from?.el === to?.el && Number(to?.el?.dataset.scenes ?? 1) > 1
   // De una punta a otra no se repasa todo lo de en medio.
@@ -134,8 +148,10 @@ function leap(y: number) {
     { transform: `translateY(${shift}px)`, ...(far && { opacity: 0 }) },
     { transform: 'translateY(0px)', ...(far && { opacity: 1 }) },
   ], TRIP)
+  const front = !far && !fixed && trip && Math.min(start, y) < view * 0.5 && cover()
+  if (front) fades.push(front.animate({ transform: [`translateY(${shift}px)`, 'translateY(0px)'] }, TRIP))
   // Los textos que se van se apagan antes de cruzarse con la cabecera.
-  if (!far && from?.el !== to?.el) fades = [...(from?.el?.querySelectorAll('[data-fade]') ?? [])].map((el) => el.animate({ opacity: [1, 0, 0] }, TRIP))
+  if (!far && from?.el !== to?.el) for (const el of from?.el?.querySelectorAll('[data-fade]') ?? []) fades.push(el.animate({ opacity: [1, 0, 0] }, TRIP))
 }
 
 function glideTo(y: number) {
@@ -151,14 +167,26 @@ const SLIDES = '.services-view > .title, .folder-body, .project-copy'
 
 /** La página, los textos y la escena 3D siguen al dedo `px` píxeles, de un descanso hacia el siguiente. */
 function drag(from: Rest, to: Rest, base: number, px: number) {
-  const share = Math.abs(px) / window.innerHeight
-  window.scrollTo(0, base + px)
-  live.pull.on = true
-  live.pull.stop = (to.stop - from.stop) * share
-  live.pull.project = to.stop === from.stop ? (to.scene - from.scene) * share * 0.45 : 0
+  if (isFlat()) {
+    // Aquí la página es una sola capa: la gráfica la desplaza sin volver a dibujarla ni tocar el scroll.
+    if (from.el !== to.el) {
+      held = -px
+      const transform = `translateY(${held}px)`
+      document.querySelector('main')!.style.transform = transform
+      if (Math.min(base, to.from) < window.innerHeight * 0.5) cover()?.style.setProperty('transform', transform)
+    }
+    tugs.forEach((l) => l({ stop: to.stop, scene: to.scene, px }))
+  } else {
+    const share = Math.abs(px) / window.innerHeight
+    window.scrollTo(0, base + px)
+    live.pull.on = true
+    live.pull.stop = (to.stop - from.stop) * share
+    live.pull.project = to.stop === from.stop ? (to.scene - from.scene) * share * 0.45 : 0
+  }
   if (from.el !== to.el) return
   from.el?.querySelectorAll<HTMLElement>(SLIDES).forEach((s) => {
     s.style.transition = 'none'
+    s.style.willChange = 'translate'
     s.style.translate = `0 ${-px}px`
     // Los titulares se apagan antes de cruzarse con la cabecera.
     if (!s.matches('.folder-body')) s.style.filter = `opacity(${Math.max(0, 1 - Math.abs(px) / (window.innerHeight * 0.14))})`
@@ -171,10 +199,12 @@ function letGo(from: Rest, back: boolean) {
   const slides = [...(from.el?.querySelectorAll<HTMLElement>(SLIDES) ?? [])]
   const clear = () => slides.forEach((s) => {
     s.style.transition = 'translate 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.25s'
-    s.style.translate = s.style.filter = ''
+    s.style.translate = s.style.filter = s.style.willChange = ''
   })
-  if (back) clear()
-  else setTimeout(clear, 700)
+  if (back) {
+    clear()
+    tugs.forEach((l) => l(null))
+  } else setTimeout(clear, 540)
 }
 
 /** Lleva a una escena de una sección, por ejemplo desde las pestañas o el plano. */
@@ -237,7 +267,7 @@ export function startScroll() {
     lastWheel = now
     const since = now - lastStep
     const steady = since > 1600 && size > 8 && size >= strength * 0.97
-    const fresh = since > 480 && (quiet || stronger || steady || (notch && since > INERTIA))
+    const fresh = since > 380 && (quiet || stronger || steady || (notch && since > NOTCH))
     if (since < INERTIA + 80 && !fresh) return e.preventDefault()
     const to = next(Math.sign(e.deltaY), size)
     if (to === null) return
@@ -306,12 +336,10 @@ export function startScroll() {
     if (Math.abs(dy) < 10) return
     touch.mine = true
     aim = to
-    // En la ligera el gesto decide enseguida: seguir al dedo cuadro a cuadro es justo lo que un teléfono lento no puede hacer.
-    if (isFlat()) return leap(to)
     const base = window.scrollY
     const [from, goal] = [rests.find((r) => base >= r.from - 2 && base <= r.to + 2), rests.find((r) => to >= r.from - 2 && to <= r.to + 2)]
     // Si la página ya venía en movimiento, el gesto solo le cambia el destino.
-    if (glide || !from || !goal) return glideTo(to)
+    if (glide || trip?.playState === 'running' || !from || !goal) return glideTo(to)
     touch.pull = { from, to: goal, base, y: e.touches[0].clientY, goal: to, px: 0, most: 0 }
   }
   /** Al soltar, la página termina el viaje. Solo vuelve si el dedo regresó a donde empezó. */

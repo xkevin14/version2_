@@ -3,7 +3,7 @@
  * (`src/lite/Lite.tsx`), con los mismos objetos ya dibujados. Para ver la ligera en cualquier equipo: `/?ligera`.
  */
 // El número cambia cuando mejora el 3D: así se descarta lo que se decidió con la versión anterior.
-const KEY = 'version-ligera-2'
+const KEY = 'version-ligera-3'
 const DAY = 864e5
 
 /** Gráficas integradas que no mueven la escena con fluidez, y dibujo por programa, sin gráfica. */

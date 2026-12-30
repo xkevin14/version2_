@@ -102,8 +102,8 @@ export function advance(dt: number) {
   }
   const project = stop < PROJECTS_STOP ? 0 : stop > PROJECTS_STOP ? 4 : scene + 0.55
   // Con el dedo puesto la escena va pegada a él; al soltar, termina el viaje a la vez que la página.
-  follow('project', project + pull.project, pull.on ? 0.09 : 0.46, dt)
-  follow('stop', stop + pull.stop, pull.on ? 0.09 : 0.38, dt)
+  follow('project', project + pull.project, pull.on ? 0.06 : 0.38, dt)
+  follow('stop', stop + pull.stop, pull.on ? 0.06 : 0.31, dt)
   // La columna se levanta al llegar desde arriba; al volver desde abajo ya está en pie.
   if (Math.abs(journey.stop - CAREER_STOP) > 0.9) journey.column = journey.stop > CAREER_STOP ? 4 : 1
   else if (stop === CAREER_STOP && journey.stop > CAREER_STOP - 0.45) journey.column = Math.min(4, journey.column + dt / STAGE)

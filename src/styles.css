@@ -146,9 +146,13 @@ main { position: relative; }
 .island [aria-current] .island-word > span:first-child { transform: translateY(-150%); }
 .island [aria-current] .island-word > span + span { transform: none; transition: transform 0.42s var(--out), color 0.5s; }
 @media (hover: hover) and (pointer: fine) { .island a:hover .island-word > span:first-child { opacity: 1; } .island a:not([aria-current]):hover .island-word { text-decoration: underline 1px rgb(255 255 255 / 0.35); text-underline-offset: 0.3em; } }
-/* En la versión ligera el color cambia de una vez: fundirlo obliga a repintar en cada cuadro. */
+/* En la versión ligera y en los teléfonos el color cambia de una vez: fundirlo obliga a repintar en cada cuadro. */
 [data-flat] .island-scene, [data-flat] .island [aria-current] .island-word > span + span { transition-property: transform; }
 [data-flat] .island-line { transition-property: opacity; }
+@media (pointer: coarse) {
+  .island-scene, .island [aria-current] .island-word > span + span { transition-property: transform; }
+  .island-line { transition-property: opacity; }
+}
 /* Al llegar se abre desde el centro y después salen las palabras. */
 .island-scene { animation: isle-open 0.8s var(--out) backwards; }
 .island a { animation: isle-word 0.45s calc(0.3s + var(--i) * 0.06s) var(--out) backwards; }

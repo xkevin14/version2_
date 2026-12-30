@@ -4,7 +4,7 @@ import { projects, services, type Matter } from '../content'
 import { arrival, film, noScene } from '../film'
 import { CAREER_STOP, clamp, ease, freeBox, journey, measureSlots, PROJECTS_STOP, restCenter, restDistance, shots, slots, SPAN, squat } from '../scene/track'
 import { pinner } from '../scene/pins'
-import { onPlace, onTexts, TRIP } from '../scroll'
+import { onPlace, onTexts, onTug, TRIP, type Tug } from '../scroll'
 import { live, reducedMotion, setFlat, softMotion, useChoices } from '../state'
 import cases from './cases.json'
 import { keepOnly, load, show } from './films'
@@ -35,7 +35,7 @@ const ACTS: Act[] = [
 ]
 const CONTACT = ACTS.length - 1
 /** Escena a la que va la página, o -1 en la portada. */
-const actAt = () => ACTS.findIndex((a) => a.stop === live.goal.stop && (a.stop !== PROJECTS_STOP || a.scene === live.goal.scene))
+const actAt = ({ stop, scene } = live.goal) => ACTS.findIndex((a) => a.stop === stop && (a.stop !== PROJECTS_STOP || a.scene === scene))
 
 const px = (n: number) => `${n.toFixed(1)}px`
 const quick = { duration: 460, delay: 40, easing: 'ease-in-out', fill: 'backwards' } as const
@@ -244,7 +244,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
       play(n, m.seconds, 0.35, (p) => {
         const number = String(Math.round(from + (to - from) * ease(p, m.count[0], m.count[1])))
         if (b.textContent !== number) b.textContent = number
-        chip.style.opacity = p > m.count[0] ? '1' : '0'
+        chip.style.opacity = p > m.count[0] && tugged === null ? '1' : '0'
       })
     }
 
@@ -258,7 +258,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
     const enter = (n: number, side: number) => {
       const a = acts[n]
       place(n, false)
-      const was = moving.has(a.box) ? null : { transform: off(n, side), ...(softMotion && { opacity: '0' }) }
+      const was = moving.has(a.box) || tugged === n ? null : { transform: off(n, side), ...(softMotion && { opacity: '0' }) }
       see(a.el, fits(n))
       if (n !== CONTACT) move(a.box, { transform: CENTER, ...(softMotion && { opacity: '1' }) }, was, TRIP)
       const ball = ballOf(n)
@@ -273,16 +273,87 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
       if (ball) move(ball, { opacity: '0' }, null, { duration: 320, easing: 'ease-out' })
     }
 
+    /** La escena hacia la que tira el dedo, y si la cifra del caso estaba a la vista. */
+    let tugged = null as number | null
+    let chipShown = '0'
+    /** El objeto se va con el dedo y el siguiente asoma detrás, igual que la página. Al soltar, `enter` y `leave` siguen desde ahí. */
+    const tug = (t: Tug | null) => {
+      if (softMotion) return
+      const put = (n: number, transform: string) => {
+        if (n < 0 || n === CONTACT) return
+        moving.get(acts[n].box)?.cancel()
+        moving.delete(acts[n].box)
+        acts[n].box.style.transform = transform
+      }
+      if (!t) {
+        if (tugged === null) return
+        const n = tugged
+        tugged = null
+        const how = { duration: 260, easing: TRIP.easing }
+        if (here >= 0 && here !== CONTACT) move(acts[here].box, { transform: CENTER }, null, how)
+        if (n >= 0 && n !== CONTACT) move(acts[n].box, { transform: off(n, n > here ? 1 : -1) }, null, how)
+        if (here < 0 || n < 0) slideSky(Math.max(here, n), here < 0, how)
+        if (chip) chip.style.opacity = chipShown
+        if (alone && here >= 0) notes(acts[here].stop)
+        return
+      }
+      const n = actAt(t)
+      if (n === here) return
+      const side = n > here ? 1 : -1
+      if (tugged !== n) {
+        tugged = n
+        if (chip) {
+          chipShown = chip.style.opacity
+          chip.style.opacity = '0'
+        }
+        if (alone) notes(NOWHERE)
+        if (n >= 0 && spot(n)) {
+          place(n, false)
+          see(acts[n].el, fits(n))
+          const ball = ballOf(n)
+          if (ball) ball.style.opacity = '0'
+          // Asoma ya como empieza su animación, para que no cambie de golpe al soltar.
+          if (!(acts[n].stop === CAREER_STOP && side < 0)) settle(n, !show(name.current[n], acts[n].film, 0))
+        }
+      }
+      const gone = Math.min(1, Math.abs(t.px) / h)
+      const reach = (i: number) => h * (acts[i].stop === PROJECTS_STOP ? 1 : 0.92)
+      if (here < 0 || n < 0) raise(Math.max(here, n), here < 0 ? 1 - gone : gone)
+      if (here >= 0) put(here, `translate(-50%, -50%) translateY(${px(-side * gone * reach(here))})`)
+      if (n >= 0) put(n, `translate(-50%, -50%) translateY(${px(side * (1 - gone) * reach(n))})${acts[n].stop === PROJECTS_STOP && side > 0 ? ` scale(${(0.82 + 0.18 * gone).toFixed(3)})` : ''}`)
+    }
+
+    /** Entre la portada y la primera escena el fondo va con el dedo, como parte de la página: `down`, de 0 a 1, es lo que le falta por subir. */
+    const raise = (n: number, down: number) => {
+      paintAt(n)
+      moving.get(skies[n])?.cancel()
+      moving.delete(skies[n])
+      if (!stack.includes(n)) skies[n].style.zIndex = String(top++)
+      see(skies[n], true)
+      Object.assign(skies[n].style, { opacity: '1', transform: `translateY(${px(down * h)})` })
+    }
+    /** Termina de subirlo o de bajarlo desde donde lo dejó el dedo. */
+    const slideSky = (n: number, away: boolean, how: KeyframeAnimationOptions, end?: () => void) =>
+      move(skies[n], { transform: `translateY(${px(away ? h : 0)})` }, null, how, () => {
+        skies[n].style.transform = ''
+        if (away) {
+          skies[n].style.opacity = '0'
+          see(skies[n], false)
+        }
+        end?.()
+      })
+
     /** Fondos: el que llega aparece encima del que había. Al volver, se apagan los que quedaron encima. */
     let stack: number[] = []
     const sky = (n: number, now: boolean) => {
-      const drop = (list: number[]) => list.forEach((i) => move(skies[i], { opacity: '0' }, null, quick, () => !stack.includes(i) && see(skies[i], false)))
+      const drop = (list: number[]) => list.forEach((i) => skies[i].style.transform ? slideSky(i, true, TRIP) : move(skies[i], { opacity: '0' }, null, quick, () => !stack.includes(i) && see(skies[i], false)))
       const known = stack.indexOf(n)
       if (n < 0 || known >= 0) {
         drop(stack.slice(known + 1))
         stack = stack.slice(0, known + 1)
         return
       }
+      const risen = !!skies[n].style.transform
       paintAt(n)
       stack.push(n)
       skies[n].style.zIndex = String(top++)
@@ -292,7 +363,8 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
         for (const i of stack.slice(0, -1)) see(skies[i], false)
         stack = [n]
       }
-      if (now) {
+      if (risen) slideSky(n, false, TRIP, below)
+      else if (now) {
         skies[n].style.opacity = '1'
         below()
       } else move(skies[n], { opacity: '1' }, moving.has(skies[n]) ? null : { opacity: '0' }, quick, below)
@@ -412,6 +484,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
         if (film.currentTime < REST) film.currentTime = REST
         void film.play().catch(() => {})
       }
+      tugged = null
       acts.forEach((a, n) => n !== next && n !== was && !moving.has(a.box) && see(a.el, false))
       document.documentElement.toggleAttribute('data-back', side < 0)
       clearTimeout(resting)
@@ -450,7 +523,7 @@ export function Lite({ alone, onReady }: { alone: boolean; onReady: () => void }
     for (const s of Object.values(slots)) Object.assign(s, s.goal)
     go()
     fit()
-    const stops = [onPlace(go), onTexts(fit)]
+    const stops = [onPlace(go), onTexts(fit), onTug(tug)]
     return () => {
       stops.forEach((s) => s())
       layer.removeEventListener('load', arrived, true)
